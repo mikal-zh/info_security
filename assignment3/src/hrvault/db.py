@@ -62,7 +62,9 @@ CREATE TABLE IF NOT EXISTS access_requests (
     requester_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     owner_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     status       TEXT NOT NULL DEFAULT 'pending',
-    wrapped_key  BLOB,
+    owner_key    BLOB,
+    requester_key BLOB,
+    key_check    BLOB,
     created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     decided_at   TIMESTAMP
 );

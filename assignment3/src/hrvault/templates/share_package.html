@@ -1,0 +1,50 @@
+{#
+  PROJECT, 2026
+  info_security
+  File description:
+  The share key, encrypted for the requester, to send outside the app.
+#}
+{% extends "base.html" %}
+{% block title %}Key to send{% endblock %}
+{% block content %}
+{% set card_class = "bg-slate-800/80 border border-slate-700/80
+  rounded-2xl p-6 shadow-xl" %}
+<div class="space-y-6">
+  <div class="{{ card_class }}">
+    <a href="{{ url_for('web.sharing_page') }}"
+       class="text-xs text-slate-400 hover:text-sky-300">
+      <i class="fa-solid fa-arrow-left mr-1"></i> Back to sharing
+    </a>
+    <h1 class="text-2xl font-bold text-white tracking-tight mt-2">
+      Send this key to
+      <span class="font-mono text-sky-300">{{ requester.other }}</span>
+    </h1>
+    <p class="text-sm text-slate-300 mt-2">
+      Copy the key below and send it by e-mail, WhatsApp or any other
+      channel. It is encrypted with {{ requester.other }}'s public key
+      (RSA-OAEP), so only their private key can open it, and it only
+      works for this request. Anyone else who sees it learns nothing.
+    </p>
+    <p class="text-xs text-slate-400 mt-2">
+      Their key fingerprint:
+      <span class="font-mono text-slate-200">{{ requester.fingerprint }}</span>.
+      Check it with them by phone or in person before sending.
+    </p>
+  </div>
+
+  <div class="{{ card_class }}">
+    <textarea id="package" readonly rows="6"
+              class="w-full bg-slate-900/80 border border-slate-700
+                     rounded-xl px-4 py-3 font-mono text-xs text-slate-200
+                     break-all">{{ package }}</textarea>
+    <button type="button"
+            onclick="navigator.clipboard.writeText(
+              document.getElementById('package').value)"
+            class="mt-3 inline-flex items-center px-5 py-2.5 rounded-xl
+                   bg-gradient-to-r from-sky-500 to-blue-600 text-white
+                   text-sm font-semibold">
+      <i class="fa-solid fa-copy mr-2"></i> Copy key
+    </button>
+  </div>
+</div>
+{% endblock %}

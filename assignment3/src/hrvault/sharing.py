@@ -100,11 +100,21 @@ def owned_request(conn: sqlite3.Connection, request_id: int,
         (request_id, owner_id)).fetchone()
 
 
-def set_status(conn: sqlite3.Connection, request_id: int, status: str,
-               wrapped_key: bytes | None = None) -> None:
-    """Record the owner's decision (and the wrapped share key)."""
+def set_status(conn: sqlite3.Connection, request_id: int,
+               status: str) -> None:
+    """Record a rejection or revocation and forget the share keys."""
     conn.execute(
-        "UPDATE access_requests SET status = ?, wrapped_key = ?, "
-        "decided_at = CURRENT_TIMESTAMP WHERE id = ?",
-        (status, wrapped_key, request_id))
+        "UPDATE access_requests SET status = ?, owner_key = NULL, "
+        "requester_key = NULL, key_check = NULL, "
+        "decided_at = CURRENT_TIMESTAMP WHERE id = ?", (status, request_id))
     conn.commit()
+
+
+
+def incoming_one(conn: sqlite3.Connection, owner_id: int,
+                 request_id: int) -> dict | None:
+    """One incoming request with the requester's key fingerprint."""
+    for request in incoming(conn, owner_id):
+        if request["id"] == request_id:
+            return request
+    return None

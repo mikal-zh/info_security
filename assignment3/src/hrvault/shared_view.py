@@ -5,9 +5,10 @@
 
 """Reading a file someone shared with you.
 
-The requester's private key (opened with their own vault key) decrypts
-the wrapped share key, which then opens the shared copy. Every item is
-authenticated by its HMAC before it is shown or downloaded.
+Once the requester has imported the key package they received outside
+the app (see `share_keys.py`), their sealed copy of the share key opens
+the shared copy. Every item is authenticated by its HMAC before it is
+shown or downloaded.
 """
 
 import hashlib
@@ -15,9 +16,9 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import keypairs
+from . import share_keys
 from .catalog import FIELDS
-from .crypto import IntegrityError, VaultKeys, rsa_keys
+from .crypto import IntegrityError, VaultKeys
 from .owner import Owner
 from .share_snapshot import SHARE_CIPHER, shared_blob_path
 
@@ -25,6 +26,7 @@ RECEIVED = """
 SELECT r.*, u.username AS owner_name FROM access_requests r
 JOIN users u ON u.id = r.owner_id
 WHERE r.id = ? AND r.requester_id = ? AND r.status = 'approved'
+    AND r.requester_key IS NOT NULL
 """
 
 
@@ -44,15 +46,14 @@ class Share:
 
 
 def open_share(owner: Owner, request_id: int, share_dir) -> Share | None:
-    """Unwrap the share key of an approved request made by `owner`."""
+    """Open a share whose key the requester `owner` has imported."""
     row = owner.conn.execute(RECEIVED, (request_id,
                                         owner.user_id)).fetchone()
     if row is None:
         return None
-    private_key = keypairs.load_private_key(owner)
-    if private_key is None:
-        raise IntegrityError("no private key to unwrap the share key")
-    share_key = rsa_keys.decrypt_with(private_key, row["wrapped_key"])
+    share_key = owner.keys.open(share_keys.KEY_CIPHER, row["requester_key"],
+                                share_keys.requester_context(owner,
+                                                             request_id))
     return Share(owner.conn, row, VaultKeys(share_key), Path(share_dir))
 
 
