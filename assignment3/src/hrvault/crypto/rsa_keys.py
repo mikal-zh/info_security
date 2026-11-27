@@ -10,8 +10,9 @@ stored in clear as a DER SubjectPublicKeyInfo. The private key is stored
 as PKCS#8 DER sealed with the user's AES subkey (encrypt-then-MAC
 envelope), so it can only be opened while its owner is logged in.
 
-RSA-OAEP with SHA-256 transports the random key of a share to the user
-who asked for it: only that user's private key can unwrap it.
+RSA-OAEP with SHA-256 protects the random key of a share while it
+travels to the user who asked for it: only that user's private key can
+unwrap it.
 """
 
 import hashlib
@@ -50,15 +51,20 @@ def open_private(keys: VaultKeys, sealed: bytes, context: str):
     return RSA.import_key(der)
 
 
-def encrypt_for(public_key: bytes, data: bytes) -> bytes:
-    """Encrypt a short secret for the holder of a DER public key."""
+def encrypt_for(public_key: bytes, data: bytes, label: bytes = b"") -> bytes:
+    """Encrypt a short secret for the holder of a DER public key.
+
+    The OAEP `label` is authenticated: decryption with another label
+    fails, which binds the ciphertext to its purpose.
+    """
     key = RSA.import_key(public_key)
-    return PKCS1_OAEP.new(key, hashAlgo=SHA256).encrypt(data)
+    return PKCS1_OAEP.new(key, hashAlgo=SHA256, label=label).encrypt(data)
 
 
-def decrypt_with(private_key: RSA.RsaKey, ciphertext: bytes) -> bytes:
+def decrypt_with(private_key: RSA.RsaKey, ciphertext: bytes,
+                 label: bytes = b"") -> bytes:
     """Decrypt an OAEP ciphertext; IntegrityError if it is not for us."""
-    cipher = PKCS1_OAEP.new(private_key, hashAlgo=SHA256)
+    cipher = PKCS1_OAEP.new(private_key, hashAlgo=SHA256, label=label)
     try:
         return cipher.decrypt(ciphertext)
     except ValueError as exc:
