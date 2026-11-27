@@ -58,3 +58,12 @@ def test_fingerprint_and_size(key_pair):
     public = rsa_keys.public_der(key_pair)
     assert len(rsa_keys.fingerprint(public).split(":")) == 8
     assert rsa_keys.key_bits(public) == BITS
+
+
+def test_oaep_label_binds_the_ciphertext(key_pair):
+    """A ciphertext made for one label does not open under another."""
+    public = rsa_keys.public_der(key_pair)
+    ciphertext = rsa_keys.encrypt_for(public, b"k", b"share:1")
+    assert rsa_keys.decrypt_with(key_pair, ciphertext, b"share:1") == b"k"
+    with pytest.raises(IntegrityError):
+        rsa_keys.decrypt_with(key_pair, ciphertext, b"share:2")
