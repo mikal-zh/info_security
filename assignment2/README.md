@@ -7,47 +7,51 @@
 
 # Onboarding Vault: Assignment 2
 
-Information Security, Assignment 2. This folder starts from a copy of
-[Assignment 1](../assignment1/) and adds **sharing between users with
-public-key cryptography**: an employee (for example an HR officer) asks
-for another employee's onboarding file, the owner approves or declines,
-and only the requester can decrypt what was shared.
-
-> The original brief of this assignment was lost. This folder implements
-> the usual second step of the course: give every user an RSA key pair
-> and use it to share encrypted data with another user, without ever
-> giving away the owner's own keys.
+Information Security, Assignment 2: **Key Sharing**. This folder starts
+from a copy of [Assignment 1](../assignment1/) and lets employees share
+their private data, including scanned images and documents. Typically,
+an HR officer asks for a new employee's onboarding file.
 
 ## How it works
 
 1. **Key pair.** On first login every user gets an RSA key pair
    (2048-bit, e = 65537). The public key is stored in clear. The private
    key is stored as PKCS#8, sealed with the user's own AES subkey
-   (AES-256-CBC + HMAC-SHA256, bound to `user:<id>|rsa-private-key`), so
-   it can only be opened while that user is logged in.
+   (AES-256-CBC + HMAC-SHA256, bound to `user:<id>|rsa-private-key`).
 2. **Request.** The requester enters the owner's employee number on the
    Sharing page. The request is *pending*.
-3. **Approve.** The owner sees the requester's key fingerprint and can
-   check it with them before approving. On approval the server draws a
-   fresh random 32-byte share key, re-seals a snapshot of the owner's
-   personal data and documents under it (AES envelope bound to the
-   request id), and stores the share key **encrypted with the
-   requester's public key** (RSA-OAEP, SHA-256).
-4. **Read.** The requester's private key unwraps the share key, which
-   opens the snapshot. Every item is checked by its HMAC first; a
-   tampered copy is never released.
-5. **Decline or revoke.** Declining gives nothing. Revoking an approved
-   share deletes the snapshot, so the wrapped key no longer opens
-   anything. Erasing an account deletes every share it gave or received.
+3. **Owner generates the symmetric key.** When the owner approves, their
+   session generates a random 32-byte share key and re-seals a snapshot
+   of their personal data and documents under it (AES envelope bound to
+   the request id). The share key is stored sealed with the **owner's**
+   AES subkey.
+4. **Delivery outside the app.** The owner opens *Key to send* and
+   copies a key package:
 
-The owner's vault key never leaves the owner's account, and the server
-never stores a share key in clear.
+   ```text
+   HRVAULT-KEY:<request id>:<base64 of RSA-OAEP(requester's public key)>
+   ```
+
+   They send it by e-mail, WhatsApp or similar. RSA-OAEP (SHA-256) with
+   the label `hrvault-share:<request id>` means only the requester's
+   private key can open it, and only for that request. The package is
+   never stored by the app.
+5. **Import.** The requester pastes the package. Their private key
+   decrypts it, a sealed *key check* confirms it opens this share, and
+   the key is stored sealed with the **requester's** AES subkey. The
+   shared file then opens; every item is checked by its HMAC first.
+6. **Decline or revoke.** Revoking deletes the snapshot and both sealed
+   copies of the key. Erasing an account deletes every share it gave or
+   received.
+
+The symmetric key is therefore never stored or sent in clear: it is
+sealed per user at rest, and RSA-encrypted in transit.
 
 | Primitive | Use |
 | --- | --- |
 | RSA-2048 key generation | one key pair per user |
-| RSA-OAEP (SHA-256) | transports the share key to the requester |
-| AES-256-CBC + HMAC-SHA256 | seals the private key and the shared copy |
+| RSA-OAEP (SHA-256, label) | protects the share key during delivery |
+| AES-256-CBC + HMAC-SHA256 | seals keys and the shared copy at rest |
 
 Libraries: `pycryptodome` for key generation, hashing and encryption.
 
@@ -68,8 +72,9 @@ python run.py                 # http://127.0.0.1:5000
 ```
 
 Both demo users have the password `onboarding-2026`. Log in as
-`emp-0001`, approve `hr-0001`'s request on **Sharing**, then log in as
-`hr-0001` and open the shared file.
+`emp-0001`, approve `hr-0001`'s request on **Sharing** and copy the key
+package. Log in as `hr-0001`, paste it next to the request and open the
+shared file.
 
 ## Tests
 
@@ -81,8 +86,11 @@ On top of the Assignment 1 tests: `test_rsa_keys.py` (sealed private
 key, OAEP round trip, wrong key refused), `test_keypairs.py` (key pair
 created once at first login, private key not stored in clear),
 `test_sharing.py` (approve, read bit-exact, reject, revoke, third-user
-isolation, encryption at rest, tampering, erasure) and
-`test_sharing_requests.py` (self, unknown and duplicate requests).
+isolation, encryption at rest, tampering, erasure),
+`test_share_keys.py` (locked until the key arrives, keys sealed and
+package not stored, malformed, misdirected, altered and intercepted
+packages refused) and `test_sharing_requests.py` (self, unknown and
+duplicate requests).
 
 ## Layout (new files)
 
@@ -91,8 +99,9 @@ src/hrvault/
   crypto/rsa_keys.py      RSA generation, sealed private key, OAEP
   keypairs.py             each user's key pair in the database
   sharing.py              access requests: create, list, record decision
-  share_snapshot.py       approve (re-seal + wrap key), decline, revoke
-  shared_view.py          requester side: unwrap the key, read the copy
+  share_snapshot.py       approve (new key + re-seal), decline, revoke
+  share_keys.py           key package, sealed key copies, import
+  shared_view.py          requester side: read the copy with the key
   web/sharing.py          sharing routes
-  templates/sharing.html, templates/shared_file.html
+  templates/sharing.html, share_package.html, shared_file.html
 ```
