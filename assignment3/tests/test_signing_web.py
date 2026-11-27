@@ -7,7 +7,9 @@
 
 import io
 
-from hrvault.pdfsign import verifier
+from Crypto.PublicKey import RSA
+
+from hrvault.pdfsign import certificate, signer, verifier
 from tests.helpers import csrf, post_form, register_and_login, upload
 from tests.sample_pdfs import classic_pdf
 
@@ -86,3 +88,15 @@ def test_unsigned_and_invalid_uploads(client):
                              "file": (io.BytesIO(b"hello"), "x.pdf")},
                        content_type="multipart/form-data")
     assert b"couldn&#39;t read that PDF" in resp.data
+
+
+def test_forged_certificate_with_a_real_name_is_not_trusted(client):
+    """A self-made certificate saying CN=emp-001 is not emp-001's key."""
+    post_form(client, "/keys/generate", {})
+    fake_key = RSA.generate(1024)
+    forger = signer.Signer(fake_key, certificate.create(fake_key, "emp-001"),
+                           "emp-001", "Approved")
+    page = _check_upload(client, signer.sign_pdf(classic_pdf(), forger))
+    text = page.get_data(as_text=True)
+    assert "This key is not registered in this vault." in text
+    assert "This key belongs to emp-001" not in text
