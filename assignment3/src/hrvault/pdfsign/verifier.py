@@ -7,7 +7,8 @@
 
 For each signature field the verifier:
 
-1. takes the bytes listed in /ByteRange (everything except /Contents);
+1. takes the bytes listed in /ByteRange (everything except /Contents),
+   after checking that the hole they leave is exactly this /Contents;
 2. recomputes their SHA-256 and compares it with the signed
    messageDigest attribute (has the document changed?);
 3. checks the RSA signature over the signed attributes with the public
@@ -80,6 +81,23 @@ def covered_bytes(data: bytes, byte_range: list) -> bytes:
     return data[:gap_start] + data[gap_end:gap_end + tail]
 
 
+def gap_holds_contents(data: bytes, byte_range: list,
+                       contents: bytes) -> None:
+    """Check that the hole of /ByteRange is this dictionary's /Contents.
+
+    Otherwise the signed value could be taken from one place while the
+    ByteRange frames another (signature wrapping).
+    """
+    gap = data[byte_range[1] + 1:byte_range[2] - 1].translate(None,
+                                                                b" \r\n")
+    try:
+        in_file = bytes.fromhex(gap.decode("ascii"))
+    except ValueError as exc:
+        raise PdfError("the /ByteRange hole is not a hex string") from exc
+    if in_file != contents:
+        raise PdfError("/ByteRange does not frame this signature's value")
+
+
 def _check_crypto(check: SignatureCheck, signed, covered: bytes) -> None:
     """Fill the digest, signature and certificate results."""
     cert = signed.certificate
@@ -106,7 +124,9 @@ def check_signature(data: bytes, name: str, signature: dict):
     check = SignatureCheck(name)
     try:
         covered = covered_bytes(data, signature.get("ByteRange", []))
-        signed = cms_reader.parse(bytes(signature.get("Contents", b"")))
+        contents = bytes(signature.get("Contents", b""))
+        gap_holds_contents(data, signature["ByteRange"], contents)
+        signed = cms_reader.parse(contents)
     except (PdfError, ValueError, IndexError, KeyError, TypeError) as exc:
         check.problems.append(f"unreadable signature ({exc})")
         return check
