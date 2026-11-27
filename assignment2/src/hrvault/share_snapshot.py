@@ -6,29 +6,35 @@
 """Approving, revoking and erasing shares.
 
 On approval, while the owner is logged in (so their vault key is in
-memory), the server:
+memory), the owner's session:
 
-1. draws a fresh random 32-byte *share key*;
+1. generates a fresh random 32-byte symmetric *share key*;
 2. re-seals every personal-data field and every document under that
    key with the AES encrypt-then-MAC envelope, bound to the request id;
-3. encrypts the share key with the requester's RSA public key
-   (RSA-OAEP, SHA-256) and stores only that wrapped key.
+3. stores the share key sealed with the owner's own AES subkey, plus a
+   key check (see `share_keys.py`).
 
-The owner's own vault key never leaves the owner's account, and only
-the requester's private key can unwrap the share key. Revoking deletes
-the shared copy, so the wrapped key no longer opens anything.
+The share key then reaches the requester outside the app, encrypted
+with their RSA public key. The owner's vault key never leaves the
+owner's account. Revoking deletes the shared copy and both sealed
+copies of the share key.
 """
 
 import json
 import uuid
 
-from . import documents, keypairs, personal, sharing
-from .crypto import CIPHERS, IntegrityError, VaultKeys, rsa_keys
+from . import documents, keypairs, personal, share_keys, sharing
+from .crypto import CIPHERS, IntegrityError, VaultKeys
 from .owner import Owner
 
 SHARE_CIPHER = "AES"
 INSERT_FIELD = """
 INSERT INTO shared_fields (request_id, field, sealed) VALUES (?, ?, ?)
+"""
+APPROVE = """
+UPDATE access_requests SET status = 'approved', owner_key = ?,
+    key_check = ?, decided_at = CURRENT_TIMESTAMP
+WHERE id = ?
 """
 INSERT_DOCUMENT = """
 INSERT INTO shared_documents (request_id, uuid, category, meta)
@@ -86,15 +92,17 @@ def approve(owner: Owner, request_id: int, share_dir) -> bool:
     row = sharing.owned_request(owner.conn, request_id, owner.user_id)
     if row is None or row["status"] != "pending":
         return False
-    public = keypairs.public_key_of(owner.conn, row["requester_id"])
-    if public is None:
+    if keypairs.public_key_of(owner.conn, row["requester_id"]) is None:
         raise sharing.SharingError("The requester has no key pair yet.")
-    share_keys = VaultKeys.generate()
-    _seal_fields(owner, share_keys, request_id)
+    new_keys = VaultKeys.generate()
+    _seal_fields(owner, new_keys, request_id)
     for doc in documents.list_documents(owner):
-        _seal_document(owner, share_keys, doc, (request_id, share_dir))
-    wrapped = rsa_keys.encrypt_for(public, share_keys.vault_key)
-    sharing.set_status(owner.conn, request_id, "approved", wrapped)
+        _seal_document(owner, new_keys, doc, (request_id, share_dir))
+    sealed = owner.keys.seal(share_keys.KEY_CIPHER, new_keys.vault_key,
+                             share_keys.owner_context(owner, request_id))
+    owner.conn.execute(APPROVE, (sealed, share_keys.key_check(
+        new_keys, request_id), request_id))
+    owner.conn.commit()
     return True
 
 
