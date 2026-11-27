@@ -33,9 +33,10 @@
       Ask for someone's file
     </h1>
     <p class="text-xs text-slate-400 mb-4">
-      The owner decides. If they approve, we re-lock a copy of their file
-      with a fresh key, and seal that key with your public key: only you
-      can open it.
+      The owner decides. If they approve, a fresh symmetric key locks a
+      copy of their file, and they send you that key themselves (e-mail,
+      WhatsApp...), encrypted with your public key. Paste it below to
+      open the file.
     </p>
     <form method="post" action="{{ url_for('web.request_access') }}"
           class="grid md:grid-cols-[1fr_auto] gap-4 items-end">
@@ -121,6 +122,11 @@
                 </button>
               </form>
               {% elif item.status == 'approved' %}
+              <a href="{{ url_for('web.key_package', request_id=item.id) }}"
+                 class="{{ small_button }} bg-sky-600 hover:bg-sky-500
+                        text-white">
+                <i class="fa-solid fa-key mr-1"></i> Key to send
+              </a>
               <form method="post" class="inline"
                     action="{{ url_for('web.decide', request_id=item.id,
                                        action='revoke') }}">
@@ -173,12 +179,28 @@
               </span>
             </td>
             <td class="py-3 px-4 text-right">
-              {% if item.status == 'approved' %}
+              {% if item.status == 'approved' and item.requester_key %}
               <a href="{{ url_for('web.shared_file', request_id=item.id) }}"
                  class="{{ small_button }} bg-sky-600 hover:bg-sky-500
                         text-white">
                 <i class="fa-solid fa-folder-open mr-1"></i> Open file
               </a>
+              {% elif item.status == 'approved' %}
+              <form method="post"
+                    action="{{ url_for('web.unlock', request_id=item.id) }}"
+                    class="flex gap-2 justify-end">
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token }}">
+                <input name="package" required
+                       placeholder="Paste the key {{ item.other }} sent you"
+                       class="w-64 bg-slate-900/80 border border-slate-700
+                              rounded-lg px-3 py-1.5 text-xs font-mono
+                              text-white">
+                <button class="{{ small_button }} bg-sky-600
+                               hover:bg-sky-500 text-white">
+                  <i class="fa-solid fa-unlock mr-1"></i> Unlock
+                </button>
+              </form>
               {% endif %}
             </td>
           </tr>
