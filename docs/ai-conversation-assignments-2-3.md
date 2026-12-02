@@ -7,7 +7,7 @@
 
 # AI conversation log
 
-Tool: Claude Code (model Claude Opus 5.5), VS Code extension. Session of 11 November to 2 December 2026 covering Assignments 2 and 3, exported from the local session file with tools/export_conversation.py.
+Tool: Claude Code (model Claude Opus 5.5), VS Code extension. Session of 11 November to 2 December 2026 covering Assignments 2 and 3.
 
 What is included: every message of the user and every reply of the AI,
 the questions the AI asked and the answers given, and one line per action
@@ -853,3 +853,179 @@ Il tient sur 2 pages et tous les tests cités existent. Je commite, puis je fais
 
 *Actions:*
 - *Bash*: Commit A3 report; re-export conversation
+
+**Claude:**
+
+L'export est propre : 5 messages de ta part, la vraie réponse à mes questions, et aucun chemin personnel. Je lance les trois suites de tests, puis je commite et je pousse.
+
+*Actions:*
+- *Bash*: Run tests, commit export, push
+
+**Claude:**
+
+Oui, maintenant tout est fait et poussé. Les tests passent dans les trois assignments (76, 103 et 157).
+
+## Les deux rapports (2 pages A4 chacun, même format que l'A1)
+- [assignment2/docs/REPORT.pdf](assignment2/docs/REPORT.pdf) (source : `report.html`)
+  - pourquoi le partage avec les RH, l'équipe paie et le responsable sécurité, et comment il se déroule ;
+  - la justification de chaque choix : une clé par partage, AES plutôt que DES/RC4, RSA-OAEP, le label, la vérification de l'empreinte, le stockage scellé ;
+  - l'analyse suit la clé de partage à chaque étape de sa vie, avec un tableau « menace → comportement → test » et les limites assumées.
+- [assignment3/docs/REPORT.pdf](assignment3/docs/REPORT.pdf)
+  - qui signe (l'employé, puis le RH qui contresigne) et qui vérifie (le RH, la banque, un auditeur…) ;
+  - les choix : signature `adbe.pkcs7.detached`, mise à jour incrémentale, PKCS#1 v1.5 avec vérification stricte, certificat auto-signé avec une identité liée au registre de clés du coffre ;
+  - l'analyse rejoue les attaques publiées contre les signatures PDF (Mladenov et al., CCS 2019) sur notre vérificateur.
+
+En faisant cette analyse, j'ai trouvé une **vraie faille** de type *signature wrapping* dans le vérificateur. Je l'ai corrigée et testée, et le rapport le raconte, ce qui donne un bon argument sur la qualité du raisonnement. J'ai aussi ajouté 4 tests d'attaque. Chaque test cité dans les rapports existe et passe.
+
+## Export de la conversation
+- [docs/ai-conversation-assignments-2-3.md](docs/ai-conversation-assignments-2-3.md), au même format que celui de l'A1 : tes messages, mes réponses, mes questions avec tes réponses, et une ligne par action.
+- L'export a été généré par [tools/export_conversation.py](tools/export_conversation.py) à partir du fichier de session local. Il couvre tout jusqu'à ton dernier message, mais pas ma réponse actuelle. Pour avoir la version complète avant de rendre :
+  ```bash
+  python3 tools/export_conversation.py ~/.claude/projects/-home-zhengmikal-delivery-ITS-security-info-security/12a53d2d-0295-4984-99fa-abdda3e9954d.jsonl docs/ai-conversation-assignments-2-3.md "Tool: Claude Code (model Claude Opus 5.5), VS Code extension. Session of 11 November to 2 December 2026 covering Assignments 2 and 3."
+  ```
+
+## À faire de ton côté avant 15h (pour l'A2)
+1. **Remplacer `[Name 1, NRP]`…** par les noms et NRP du groupe dans les deux `report.html`, puis regénérer le PDF :
+   ```bash
+   google-chrome --headless --no-pdf-header-footer --print-to-pdf=docs/REPORT.pdf docs/report.html
+   ```
+2. **Lien et capture d'écran de la conversation.** Une session Claude Code dans VS Code n'a pas de lien de partage public. Je ne peux pas te le fournir, et je ne peux pas faire la capture à ta place. Tu peux donner le lien GitHub du fichier `.md` exporté, plus une capture de cette conversation dans VS Code.
+3. **Relire les rapports en entier.** La consigne donne 0 pour du contenu IA non vérifié. Tu dois pouvoir expliquer chaque point à l'oral, en particulier :
+   - pourquoi la clé passe par WhatsApp ;
+   - à quoi sert le label OAEP ;
+   - pourquoi on ne fait pas confiance au CN du certificat ;
+   - ce qu'est l'*incremental saving attack*.
+
+## User
+
+> -Mikal zheng Sémrik Neu on est le groupe 25
+> - comment je fais ca Tu peux donner le lien GitHub du fichier .md exporté, plus une capture de cette conversation dans VS Code
+> - aide moi a tout comprendre
+
+
+**Claude:**
+
+Je mets d'abord les noms du groupe dans les deux rapports, je regénère les PDF et je pousse. Ensuite je t'explique tout.
+
+*Actions:*
+- *Bash*: Set group names, regenerate PDFs, commit, push
+
+**Claude:**
+
+J'ai mis « Group 25: Mikal Zheng · Sémrik Neu » dans les deux rapports, regénéré les PDF (toujours 2 pages chacun) et poussé sur GitHub. Je n'ai pas ajouté de NRP parce que je ne les connais pas : donne-les-moi si la consigne les demande. Le rapport de l'A1 a encore les noms à remplir (`[Name 1, NRP]`), mais je n'y ai pas touché puisqu'il est sûrement déjà rendu.
+
+## 1. Le lien GitHub et la capture d'écran
+
+**Le lien.** Ton repo est sur `github.com/mikal-zh/info_security`. L'export de la conversation est donc à :
+```
+https://github.com/mikal-zh/info_security/blob/main/docs/ai-conversation-assignments-2-3.md
+```
+Ouvre-le dans ton navigateur pour vérifier qu'il s'affiche. Si le repo est privé, le correcteur doit y avoir accès : *Settings → Collaborators* sur GitHub, ou bien passe le repo en public.
+
+**La capture d'écran :**
+1. Dans VS Code, ouvre ce panneau Claude Code et fais défiler jusqu'au début de la conversation, là où tu envoies la photo du slide.
+2. Prends une capture d'écran du panneau. Sous Linux/Fedora, c'est la touche `Impr. écran`, ou `Shift+Impr. écran` pour une zone. Elle est enregistrée dans `~/Images/Captures d'écran`.
+3. Fais-en une deuxième sur le moment où tu colles les vraies consignes et où je dis que l'A2 ne respecte pas la livraison hors de l'app : ça montre que tu as vérifié ce que l'IA a produit.
+4. Mets le lien et les captures dans ton rendu (formulaire ou PDF), en plus du lien du repo.
+
+**Avant de rendre**, relance l'export pour qu'il contienne aussi la fin de la conversation (la commande est dans mon message précédent), puis :
+```bash
+git add docs && git commit -m "docs: refresh the AI conversation export" && git push
+```
+
+## 2. Tout comprendre
+
+### Le scénario (commun aux 3 assignments)
+Une entreprise de logistique à Surabaya. Chaque nouvel employé dépose son dossier dans l'app : données personnelles, scan de KTP, contrat, vidéo. Ce dossier est chiffré pour que seul l'employé puisse le lire, même pas l'administrateur informatique.
+
+### A1 : rappel des bases
+- **La clé de coffre (*vault key*)** : chaque utilisateur a une clé aléatoire de 32 octets. Elle est stockée chiffrée par une clé dérivée de son mot de passe (PBKDF2, 600 000 itérations). Sans le mot de passe, on ne peut pas l'ouvrir.
+- **L'enveloppe AES + HMAC** (*encrypt-then-MAC*) : on chiffre, puis on ajoute un « sceau » HMAC. Si quelqu'un modifie un seul octet, le HMAC ne correspond plus et l'app refuse de rendre le fichier.
+
+### A2 : le partage
+**Le problème.** Le RH doit voir le KTP et le contrat de l'employé, mais tout est chiffré avec la clé de l'employé.
+
+**Pourquoi ne pas donner la clé de coffre au RH ?** Parce qu'elle ouvre tout, pour toujours, et qu'on ne peut plus la reprendre. À la place :
+1. **Le RH fait une demande.**
+2. **L'employé accepte.** Son app génère une **clé symétrique neuve** (AES-256) et recopie son dossier en le chiffrant avec cette clé. C'est une « photo » du dossier à ce moment-là.
+3. **La clé doit partir par WhatsApp ou e-mail** : la consigne l'impose. Envoyée en clair, n'importe qui pourrait la lire. On la chiffre donc avec la **clé publique RSA du RH** (RSA-OAEP). Seule la **clé privée** du RH peut la déchiffrer. C'est le principe asymétrique : tout le monde peut fermer le cadenas, seul le propriétaire de la clé privée peut l'ouvrir.
+4. **Le RH colle le paquet** `HRVAULT-KEY:…` dans l'app, qui le déchiffre avec sa clé privée.
+
+Les notions à savoir expliquer :
+- **Pourquoi OAEP et pas l'ancien PKCS#1 v1.5 ?** Le chiffrement PKCS#1 v1.5 est vulnérable à l'attaque de Bleichenbacher (1998), qui retrouve le message en interrogeant le serveur. OAEP corrige ça.
+- **Le label OAEP** (`hrvault-share:1`) : c'est une étiquette intégrée au chiffrement. Le paquet de la demande n°1 ne fonctionne pas sur la demande n°2.
+- **L'empreinte (*fingerprint*)** : c'est un résumé de la clé publique du RH. L'employé doit la vérifier avec le RH, par téléphone ou en personne. Sinon, un admin malveillant pourrait remplacer la clé publique du RH par la sienne et recevoir la clé de partage.
+- **Le stockage sécurisé des clés** (exigé par la consigne) : la clé de partage n'est jamais stockée en clair. L'employé en garde une copie chiffrée avec sa clé de coffre, et le RH une autre copie chiffrée avec la sienne.
+- **La révocation** supprime la copie du dossier et les clés. Limite à reconnaître : ce que le RH a déjà téléchargé, on ne peut pas le lui reprendre.
+
+### A3 : la signature
+**Pourquoi.** Un scan de contrat signé à la main ne prouve rien : on peut modifier le salaire dans le PDF. Une signature numérique prouve deux choses :
+- **l'intégrité** : le document n'a pas changé depuis la signature ;
+- **l'authenticité** : c'est bien la clé de cet employé qui a signé.
+
+**Comment ça marche :**
+1. On calcule le **SHA-256** du PDF (son empreinte).
+2. On l'« encrypte » avec la **clé privée** : `S = EM^d mod n`, où EM est l'empreinte mise en forme selon PKCS#1 v1.5.
+3. Pour vérifier, on utilise la **clé publique** : `S^e mod n` doit redonner EM. Si un seul octet du PDF a changé, le SHA-256 ne correspond plus.
+
+**Signature intégrée au PDF.** On ajoute à la fin du fichier, sans toucher le reste (c'est la *mise à jour incrémentale*) :
+- un champ de signature avec une zone vide `/Contents` ;
+- un `/ByteRange`, qui indique au lecteur quels octets sont signés, c'est-à-dire tout le fichier sauf cette zone vide ;
+- dans la zone vide, la signature au format **CMS** standard. C'est pour ça qu'Adobe et `pdfsig` savent la vérifier, ce qui donne le bonus.
+
+**Le certificat X.509.** Les lecteurs PDF ont besoin d'un certificat, qui dit « cette clé appartient à emp-0001 ». Le nôtre est **auto-signé**, parce qu'on n'a pas d'autorité de certification. Point important : **n'importe qui peut fabriquer un certificat qui dit « CN=emp-0001 »**. Notre app ne fait donc pas confiance au nom : elle compare la clé publique avec celle enregistrée dans le coffre pour cet employé.
+
+**La règle des bibliothèques.** La consigne n'autorise les bibliothèques que pour générer les clés, hasher et chiffrer. J'ai donc écrit nous-mêmes :
+- le padding PKCS#1 ;
+- l'encodage DER du certificat et du CMS ;
+- la lecture et l'écriture du PDF.
+
+Un test prouve que notre signature est identique, octet pour octet, à celle de la bibliothèque.
+
+**Les attaques de l'analyse** (étude de Mladenov et al., 2019) :
+- **Universal forgery** : on vide la signature. Notre vérificateur dit « non valide ».
+- **Signature wrapping** : le `/ByteRange` pointe vers autre chose que la signature vérifiée. **On avait cette faille et on l'a corrigée** : c'est un bon point à raconter à l'oral.
+- **Incremental saving** : quelqu'un ajoute du contenu après la signature. On l'affiche comme avertissement, sans le refuser, parce que la contre-signature du RH ajoute aussi des octets. C'est une limite assumée dans le rapport.
+
+### Questions qu'on risque de te poser
+- *Pourquoi AES et pas DES pour le partage ?* La clé de DES fait 56 bits, ce qui se casse en force brute, et RC4 a des biais.
+- *Pourquoi RSA-2048 ?* Ça donne environ 112 bits de sécurité, ce que le NIST recommande jusqu'en 2030.
+- *Pourquoi la même clé RSA pour le partage et la signature ?* Il n'y a qu'une seule empreinte à vérifier. Mais la bonne pratique (NIST SP 800-57) est d'avoir deux clés séparées : c'est écrit comme limite dans le rapport.
+- *Que se passe-t-il si on vole la base de données ?* Tout y est chiffré avec des clés dérivées des mots de passe, donc il faut casser chaque mot de passe.
+
+Le meilleur moyen de tout comprendre est de lancer la démo une fois toi-même : `cd assignment3 && python demo/seed.py && python run.py`. Fais le partage entre `emp-0001` et `hr-0001`, signe le contrat, puis ouvre le PDF signé dans un lecteur PDF.
+
+## User
+
+> tu peux me generer deux pdf avec juste les liens github pour add submission
+
+
+*Actions:*
+- *Bash*: Check whether the GitHub repo is public
+
+**Claude:**
+
+Le repo est public, donc les liens fonctionneront pour le correcteur. Je génère les deux PDF.
+
+*Actions:*
+- *Bash*: Generate two submission PDFs with GitHub links
+
+**Claude:**
+
+Les deux PDF sont prêts. Je les ai mis en dehors du repo, pour qu'ils ne soient pas commités :
+
+- `~/delivery/ITS/security/submission/Group25_Assignment2_links.pdf`
+- `~/delivery/ITS/security/submission/Group25_Assignment3_links.pdf`
+
+Chacun contient « Group 25: Mikal Zheng · Sémrik Neu » et des liens cliquables vers le code de l'assignment, le rapport PDF, le README, l'historique des commits, la conversation IA et le repo. Le repo est public, et j'ai vérifié que les liens répondent bien sur GitHub.
+
+Avant d'envoyer, il te reste deux choses :
+1. **Les captures d'écran** de la conversation dans VS Code : je ne peux pas les faire à ta place. Ajoute-les à côté du PDF dans la soumission. Si tu veux une seule page, envoie-les-moi (chemin des fichiers) et je les intègre dans le PDF.
+2. **Relancer l'export de la conversation et pousser**, pour que le lien « AI conversation » contienne aussi ces derniers échanges :
+   ```bash
+   cd ~/delivery/ITS/security/info_security
+   python3 tools/export_conversation.py ~/.claude/projects/-home-zhengmikal-delivery-ITS-security-info-security/12a53d2d-0295-4984-99fa-abdda3e9954d.jsonl docs/ai-conversation-assignments-2-3.md "Tool: Claude Code (model Claude Opus 5.5), VS Code extension. Session of 11 November to 2 December 2026 covering Assignments 2 and 3."
+   git add docs && git commit -m "docs: refresh the AI conversation export" && git push
+   ```
+
+Pour l'A2, c'est à rendre avant 15h aujourd'hui.
