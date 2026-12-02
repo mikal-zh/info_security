@@ -26,3 +26,10 @@ pip install -r requirements.txt
 python -m pytest -q
 python run.py                 # http://127.0.0.1:5000
 ```
+
+## AI usage
+
+The conversation with the AI assistant (Claude Code) is exported for
+each assignment: [assignment1/docs/ai-conversation.md](assignment1/docs/ai-conversation.md)
+and [docs/ai-conversation-assignments-2-3.md](docs/ai-conversation-assignments-2-3.md).
+Regenerate the second one with `tools/export_conversation.py`.
