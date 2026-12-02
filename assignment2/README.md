@@ -12,6 +12,10 @@ from a copy of [Assignment 1](../assignment1/) and lets employees share
 their private data, including scanned images and documents. Typically,
 an HR officer asks for a new employee's onboarding file.
 
+The report is in [docs/REPORT.pdf](docs/REPORT.pdf)
+(source: [docs/report.html](docs/report.html)). The AI conversation is in
+[../docs/ai-conversation-assignments-2-3.md](../docs/ai-conversation-assignments-2-3.md).
+
 ## How it works
 
 1. **Key pair.** On first login every user gets an RSA key pair
