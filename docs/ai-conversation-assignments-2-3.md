@@ -7,7 +7,7 @@
 
 # AI conversation log
 
-Tool: Claude Code (model Claude Opus 5.5), VS Code extension. Session of 11 November to 2 December 2026 covering Assignments 2 and 3.
+Tool: Claude Code (model Claude Opus 5.5), VS Code extension. Session of 11 November to 2 December 2026 covering Assignments 2 and 3, exported from the local session file with tools/export_conversation.py.
 
 What is included: every message of the user and every reply of the AI,
 the questions the AI asked and the answers given, and one line per action
@@ -1029,3 +1029,144 @@ Avant d'envoyer, il te reste deux choses :
    ```
 
 Pour l'A2, c'est à rendre avant 15h aujourd'hui.
+
+## User
+
+> comment on lance
+
+
+**Claude:**
+
+Tu veux sans doute lancer l'app pour la tester ou la montrer. Les dépendances sont déjà installées sur ta machine. Tu as juste besoin d'un terminal (dans VS Code : `Ctrl+ù` ou *Terminal → New Terminal*).
+
+## Assignment 2 (partage)
+```bash
+cd ~/delivery/ITS/security/info_security/assignment2
+rm -rf instance            # repart de zéro (efface les anciennes données de test)
+python3 demo/seed.py       # crée emp-0001 et hr-0001 (~30 s, génère une vidéo)
+python3 run.py
+```
+Ouvre **http://127.0.0.1:5000** dans ton navigateur. Le mot de passe des deux comptes est `onboarding-2026`.
+
+1. Connecte-toi en `emp-0001` → **Sharing** → **Approve** sur la demande de `hr-0001`.
+2. La page *Key to send* s'affiche. Clique sur **Copy key**. C'est ce texte que tu enverrais par WhatsApp.
+3. Déconnecte-toi (icône en haut à droite) et connecte-toi en `hr-0001` → **Sharing**.
+4. Colle la clé dans le champ à côté de la demande → **Unlock**. Le dossier de l'employé s'affiche.
+
+## Assignment 3 (signature)
+D'abord, arrête le serveur de l'A2 avec `Ctrl+C` dans le terminal, puis :
+```bash
+cd ~/delivery/ITS/security/info_security/assignment3
+rm -rf instance
+python3 demo/seed.py
+python3 run.py
+```
+1. Connecte-toi en `emp-0001` → **Documents**. Sur `employment_contract.pdf`, clique sur l'icône de signature (le stylo). Une paire de clés est générée automatiquement, puis le PDF est signé.
+2. Clique sur l'icône **tampon** pour voir le rapport de vérification.
+3. Télécharge le PDF (bouton AES), puis vérifie-le avec un lecteur tiers :
+   ```bash
+   pdfsig ~/Téléchargements/employment_contract.pdf
+   ```
+   La sortie doit contenir `Signature is Valid`. Tu peux aussi le vérifier sur la page **Verify PDF** de l'app.
+
+## Les tests
+Dans le dossier de chaque assignment :
+```bash
+python3 -m pytest -q
+```
+
+Si tu parlais plutôt de la commande d'export de la conversation, copie-colle simplement le bloc de mon message précédent dans le terminal, tel quel.
+
+## User
+
+> il faut pas que ca soit trop ia genre t fais trop ca :
+>
+>
+> 1. Des flèches
+>
+> 2. Des petits points
+>
+> 3. Des surtitres
+>
+> 4. Des fonds crème
+>
+> 5. Un mot en italique
+>
+> 6. Des étincelles
+>
+> 7. Tout en cartes
+>
+> 8. Le mot << simple »
+>
+> 9. Sections numérotées
+>
+> 10. Le rond vert
+>
+> 11. Le halo flou
+>
+> 12. Instrument Serif
+>
+> 13. Bordures à gauche
+>
+> 14. Trois blocs
+>
+> 15. Des pastilles
+>
+> 16. Le mot « vrai »
+>
+> 17. Chiffres inventés
+>
+> 18. Phrases de 2 mots
+>
+> 19. Apparition au scroll
+>
+> 20. L'effet pixel
+
+
+**Claude:**
+
+Je retravaille ce qui sera lu et noté : les deux rapports, et les éléments d'interface que j'ai ajoutés. Dans les rapports, je retire les sections numérotées, les débuts de puces en gras (« **Pourquoi.** … ») et les formules toutes faites, pour un texte en paragraphes plus naturel. Je commence par l'A2.
+
+*Actions:*
+- *Bash*: Check current A2 report header lines
+- *Bash*: Rewrite A2 report in plain prose, render, verify
+
+**Claude:**
+
+Le rapport de l'A2 tient sur 2 pages et tous les tests cités existent. Je réécris maintenant celui de l'A3 de la même façon.
+
+*Actions:*
+- *Bash*: Rewrite A3 report in plain prose, render, verify
+- *Bash*: Remove pill headers and badge; run tests
+
+**Claude:**
+
+Les tests passent toujours. Je commite, je pousse, et j'enregistre ta préférence pour les prochaines sessions.
+
+*Actions:*
+- *Bash*: Commit report and UI changes, push
+- *Write*: (saved tool output)
+- *Bash*: Index the new memory
+
+**Claude:**
+
+J'ai réécrit les deux rapports en prose ordinaire. C'est poussé sur GitHub et les liens des PDF de soumission pointent déjà vers les nouvelles versions.
+
+**Les rapports** (2 pages chacun) :
+- les titres de section ne sont plus numérotés ;
+- les puces qui commençaient par « **Mot.** … » sont devenues des paragraphes normaux ;
+- les formules toutes faites ont disparu, comme « Where the design does not hold, and why » ou « Why this analysis » ;
+- les limites sont écrites en un paragraphe au lieu d'une liste ;
+- il reste un seul tableau par rapport, celui des attaques et des tests correspondants, parce qu'il sert de preuve ;
+- aucun chiffre inventé : chaque nombre vient du code ou d'une source réelle (PBKDF2 600 000 itérations, 112 bits, RSA-2048, l'article CCS 2019), et chaque test cité existe et passe.
+
+**L'interface** : j'ai retiré les étiquettes en pastille que j'avais ajoutées en haut des pages Sharing et Keys, et le badge vert « signed » est devenu un simple « (signed) » en gris. Tout le reste de l'interface (cartes, dégradés, pastille de la page Documents) vient de ton code de l'A1, et je n'y ai pas touché.
+
+J'ai aussi enregistré ta liste dans ma mémoire, pour ne plus produire ce style dans tes prochains rendus.
+
+Le plus important reste de relire les rapports toi-même avant 15h. Si une phrase ne ressemble pas à ta façon de parler, change-la avec tes mots : c'est la meilleure protection contre le « 0 pour contenu IA non vérifié ».
+
+## User
+
+> du coup tout est bon ?
+
