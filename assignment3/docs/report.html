@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<!--
+  PROJECT, 2026
+  info_security
+  File description:
+  Two-page Assignment 3 report (print to A4 PDF with Chrome).
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Onboarding Vault: Assignment 3 Report</title>
+<style>
+  @page { size: A4; margin: 13mm 14mm; }
+  body { font: 9.7pt/1.36 "Liberation Serif", "Times New Roman", serif; color: #111; margin: 0; }
+  h1 { font-size: 14pt; margin: 0 0 1mm; }
+  h2 { font-size: 11pt; margin: 2.6mm 0 0.8mm; border-bottom: 0.5pt solid #999; }
+  p { margin: 0 0 1.3mm; text-align: justify; }
+  ul { margin: 0 0 1.3mm; padding-left: 4.5mm; }
+  li { margin: 0 0 0.6mm; text-align: justify; }
+  table { border-collapse: collapse; width: 100%; margin: 0.8mm 0 1.6mm; font-size: 8.8pt; }
+  th, td { border: 0.5pt solid #888; padding: 0.5mm 1.2mm; text-align: left; vertical-align: top; }
+  th { background: #eee; }
+  .meta { font-size: 9pt; color: #333; margin-bottom: 1.5mm; }
+  code { font: 8.6pt "Liberation Mono", monospace; }
+</style>
+</head>
+<body>
+
+<h1>Onboarding Vault: signing employment documents inside the PDF</h1>
+<div class="meta">Information Security, Assignment 3 · Group: [Name 1, NRP] · [Name 2, NRP] · [Name 3, NRP] · [Name 4, NRP] · Code: github.com/mikal-zh/info_security (folder <code>assignment3/</code>)</div>
+
+<h2>1. Why digital signatures, and who signs and verifies what</h2>
+<p>In our Surabaya logistics company, a new hire's onboarding ends with documents that create obligations: the <b>employment contract</b> (salary, position, probation), the confidentiality agreement and the safety-induction acknowledgement. Today they are printed, signed by hand, scanned and e-mailed. A scan proves nothing: anyone can edit the salary in the PDF afterwards, and a pasted signature image can be copied onto any page. Encryption (Assignment 1) and sharing (Assignment 2) protect confidentiality, but neither tells HR that the contract they received is the one the employee agreed to.</p>
+<ul>
+<li><b>Who signs:</b> the <b>employee</b> signs their own PDFs with their private key, inside their vault. The <b>HR officer</b> countersigns the contract they received: a second signature is appended and the employee's stays valid.</li>
+<li><b>Who verifies:</b> <b>HR</b>, on receiving the contract through a share or by e-mail, uses the app's <i>Verify PDF</i> page, which also says <i>whose registered key</i> signed. <b>Third parties</b> who have no account, such as the bank opening the salary account, an auditor or a labour inspector, verify in any PDF reader. That is why the signature must be embedded and standard.</li>
+</ul>
+
+<h2>2. Design decisions</h2>
+<ul>
+<li><b>Standard embedded signature (<code>/SubFilter /adbe.pkcs7.detached</code>, CMS SignedData) added by an incremental update.</b> A home-made format stored in PDF metadata would only be checkable by our app, which defeats the third-party use case. The incremental update appends objects after the original bytes and never rewrites them, so earlier signatures stay valid and countersigning works. The signature is invisible: readers show it in their signature panel, so no appearance rendering is needed.</li>
+<li><b>RSA-2048, SHA-256, RSASSA-PKCS1-v1_5.</b> This is the combination every reader accepts for this SubFilter. SHA-256 has no known collision attack (SHA-1 does). PKCS#1 v1.5 signatures have no practical attack when verification is strict: we rebuild the whole expected encoding and compare it in constant time, instead of parsing the decrypted block. Lax parsing is what made Bleichenbacher's 2006 forgery possible.</li>
+<li><b>Signing and verification logic written by us.</b> Libraries are used only where the brief allows: key generation, SHA-256 and the RSA key numbers. We wrote the PKCS#1 encoding (<code>S = EM<sup>d</sup> mod n</code>), the ASN.1 DER encoder and decoder, the X.509 certificate, the CMS structure and the PDF parser and incremental writer. We could have used a PDF library, but most libraries rewrite the whole file on save, while the <code>/ByteRange</code> needs byte-exact control. Interoperability is tested: our PKCS#1 output equals pycryptodome's, OpenSSL verifies our CMS, and poppler's <code>pdfsig</code> verifies our PDFs.</li>
+<li><b>One self-signed X.509 certificate per user</b> (CN = employee number, O = Onboarding Vault, key usage limited to digitalSignature and nonRepudiation, valid two years). Readers need a certificate, not a bare key. We have no company CA, so the <b>identity binding is the vault's key registry</b>: the verifier matches the signing key against the key registered for each account and never trusts the CN alone. Users can download their certificate and trust it once in Adobe to get a green check.</li>
+<li><b>Key pair generated on demand, or imported.</b> A user who signs (or requests a share) without a key pair gets one first, as the brief requires. A user may instead import their own RSA key (2048 bits minimum, PEM or DER, passphrase supported). Short keys and public keys are refused. The private key is stored sealed with the user's password-derived AES subkey, as in Assignment 2. The same key pair serves sharing and signing, so each user has one fingerprint to verify out of band. Key separation (NIST SP 800-57) would be cleaner, and we note it as a limitation.</li>
+<li><b>The signed PDF replaces the stored file in all three encrypted copies</b> (AES, DES, RC4), so the Assignment 1 guarantees (encrypted at rest, HMAC and SHA-256 checked on every download) still apply to signed documents.</li>
+</ul>
+
+<h2>3. Analysis: attacking our own signatures</h2>
+<p><b>Why this analysis.</b> In our scenario, the person with a motive to cheat is often a <i>party to the document</i>: an employee or a manager who would like a different salary or start date than what was signed. Such a person holds the signed PDF and can edit it at will. The relevant question is therefore whether a modified or forged PDF can still be <i>shown as validly signed</i>, to our app or to a reader. Published research on PDF signatures (Mladenov et al., CCS 2019) found three attack classes that broke most readers. We ran each of them, plus plain tampering and identity forgery, against our verifier, as automated tests.</p>
+<table>
+<tr><th>Attack</th><th>Result in our design</th><th>Evidence</th></tr>
+<tr><td>Change one byte of the signed content</td><td>SHA-256 of the <code>/ByteRange</code> differs from <code>messageDigest</code>: <i>not valid</i>. <code>pdfsig</code> says “Digest Mismatch”.</td><td><code>test_change_after_signing_is_detected</code></td></tr>
+<tr><td>Universal forgery: empty or zeroed signature value</td><td>CMS unreadable, so the signature is reported <i>not valid</i>, never skipped.</td><td><code>test_emptied_signature_value_is_not_valid</code></td></tr>
+<tr><td>Signature wrapping: <code>/ByteRange</code> frames a value other than the one checked</td><td>Found by this analysis: we first only checked that the hole was framed by <code>&lt; &gt;</code>. We now require the hole to contain exactly this dictionary's <code>/Contents</code>.</td><td><code>test_byte_range_must_frame_the_value_it_checks</code></td></tr>
+<tr><td>Incremental saving: new page content appended after signing</td><td>The signature itself is still correct, but the report flags “content was added after this signature”.</td><td><code>test_content_appended_after_signing_is_reported</code></td></tr>
+<tr><td>Forged identity: self-made certificate with CN=emp-001</td><td>Cryptographically valid, but “this key is not registered in this vault”: the CN is not trusted.</td><td><code>test_forged_certificate_with_a_real_name_is_not_trusted</code></td></tr>
+<tr><td>Wrong key or altered RSA signature</td><td>Strict PKCS#1 comparison fails.</td><td><code>test_altered_message_or_signature_fails</code>, <code>test_another_key_fails</code></td></tr>
+<tr><td>Someone else signs or checks my stored PDF</td><td>404: only the owner's private key, only the owner's documents.</td><td><code>test_only_pdfs_and_only_the_owner</code></td></tr>
+<tr><td>Interoperability (bonus)</td><td>Poppler validates “Total document signed” on hand-built, LibreOffice and Ghostscript PDFs, with both xref styles.</td><td><code>test_third_party_reader_accepts_the_signature</code></td></tr>
+</table>
+<p><b>Where the design does not hold, and why.</b></p>
+<ul>
+<li><b>Incremental saving is flagged, not refused.</b> A later revision is legitimate when it is HR's countersignature, but it could also change what the page shows. We report it on every signature, as Adobe does. A stricter rule would accept later revisions only if they add signatures and nothing else; that is our first improvement.</li>
+<li><b>No trusted time or revocation.</b> <code>signingTime</code> is asserted by the signer, who could backdate a document, and a stolen key cannot be revoked (no CRL). A timestamp authority (RFC 3161) and a company CA would fix both. The private key is only usable after a password login, which limits theft to password compromise.</li>
+<li><b>Self-signed identity outside the vault.</b> A third party that has not imported the user's certificate sees “signer unknown”. Integrity is still proven, but identity is not. A company CA would solve this.</li>
+<li><b>What you see is what you sign.</b> A PDF can hide content (layers, scripts). The employee signs the file they uploaded themselves, which limits this risk, but we do not sanitise PDFs.</li>
+<li><b>Shared key for encryption and signing</b> (see section 2). No practical attack is known for OAEP and PKCS#1 v1.5 signatures with one RSA key, but it is a deviation from good practice that we accept for simpler key verification.</li>
+</ul>
+<p><b>Conclusion.</b> A party to the contract cannot change it, strip or wrap the signature, or claim someone else's identity without the app or a standard reader noticing. The residual risks (backdating, revocation, unknown identity for outsiders) all come from having no PKI, not from the signing logic.</p>
+
+</body>
+</html>

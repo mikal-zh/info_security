@@ -19,6 +19,10 @@ starts from a copy of [Assignment 2](../assignment2/) and adds:
 * **generating a key pair** when the user has none, or importing the
   user's own RSA key.
 
+The report is in [docs/REPORT.pdf](docs/REPORT.pdf)
+(source: [docs/report.html](docs/report.html)). The AI conversation is in
+[../docs/ai-conversation-assignments-2-3.md](../docs/ai-conversation-assignments-2-3.md).
+
 ## What is written by hand and what uses a library
 
 The brief allows libraries only for key generation, hashing and
@@ -137,7 +141,10 @@ On top of the Assignment 1 and 2 tests:
 * `test_keypairs.py`, `test_key_import.py`: generation on request,
   sealed storage, certificate download, import and refusals;
 * `test_signing_web.py`: signing through the web app, three copies
-  rewritten, report, owner-only access, verifying an uploaded PDF.
+  rewritten, report, owner-only access, verifying an uploaded PDF, a
+  forged certificate with a real name not trusted;
+* `test_pdf_attacks.py`: universal forgery, signature wrapping and
+  incremental saving (Mladenov et al., CCS 2019).
 
 ## Limits
 
